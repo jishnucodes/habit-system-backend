@@ -1,0 +1,86 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String?
+  
+  // Gamification
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  habits    Habit[]
+  routines  Routine[]
+}
+
+model Habit {
+  id                String     @id @default(uuid())
+  userId            String
+  user              User       @relation(fields: [userId], references: [id])
+  
+  name              String
+  description       String?
+  color             String     @default("#3b82f6") // Default blue
+  icon              String?    // E.g., Lucide icon name
+  frequency         String     @default("daily") // daily, weekly
+  targetCount       Int        @default(1) // times per day
+  
+  // Streak Logic
+  currentStreak     Int        @default(0)
+  longestStreak     Int        @default(0)
+  lastLogDate       DateTime?  // To check continuity
+  
+  // Features
+  streakProtectCount Int       @default(0) // logic to protect streak
+  
+  routineId         String?
+  routine           Routine?   @relation(fields: [routineId], references: [id])
+  
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  
+  logs              HabitLog[]
+}
+
+model Routine {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  name        String   // e.g., "Morning Routine"
+  description String?
+  
+  habits      Habit[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model HabitLog {
+  id        String   @id @default(uuid())
+  habitId   String
+  habit     Habit    @relation(fields: [habitId], references: [id])
+  
+  date      DateTime @default(now()) // The date this log accounts for
+  status    String   @default("completed") // completed, skipped, failed
+  count     Int      @default(1)
+  
+  // Reflection
+  mood      String?  // e.g., "happy", "tired"
+  note      String?
+  
+  createdAt DateTime @default(now())
+}
